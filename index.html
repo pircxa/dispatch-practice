@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>დისპეჩერის სავარჯიშო</title>
+<meta name="claude:search" content="A truck dispatcher practice game in Georgian with English broker calls. Pick loads, check trailer and weight, negotiate the rate, and watch the truck drive across a schematic US map. Uses pretend token money.">
+<style>
+:root{color-scheme:light;--bg:#f5f4ef;--card:#fff;--ink:#17171a;--mut:#74726c;--line:#e5e2d9;--acc:#c2500c;--land:#eeebe2;--serif:Georgia,"Noto Serif Georgian",serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,"Noto Sans Georgian",sans-serif}
+.wrap{max-width:970px;margin:auto;padding:0 16px}
+h1,h2,.serif{font-family:var(--serif);font-weight:400;margin:0}
+h2{font-size:19px;margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+button,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 12px}
+button{cursor:pointer}button:disabled{cursor:default}
+button.pri,button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.mut{color:var(--mut);font-size:13px}
+.cap{font-size:11px;letter-spacing:.12em;color:var(--mut)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{border-bottom:1px solid var(--line)}.top .wrap{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+.brand{font:20px var(--serif)}
+.tabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:2px}.tabs button{border:0;border-radius:99px;padding:4px 14px;font-size:12px;font-weight:600}
+.hero{padding-top:28px;padding-bottom:18px}.hero h1{font-size:clamp(26px,5vw,36px);line-height:1.25;margin:6px 0}.hero p{max-width:540px;color:var(--mut);margin:0}
+.stats{display:flex;gap:24px;margin-top:20px;flex-wrap:wrap}.stats b{display:block;font:22px var(--serif)}
+</style>
+<div class="top"><div class="wrap">
+  <div><span class="brand">Dispatch</span> <span class="cap">ENGLISH · ქართული</span></div>
+  <nav class="tabs"><button class="on" data-tab="play">სავარჯიშო</button><button data-tab="dict">ლექსიკონი</button></nav>
+</div></div>
+<header class="wrap hero">
+  <div class="cap">დისპეჩერი</div>
+  <h1>თქვენი სავარჯიშო რეისები</h1>
+  <p>აირჩიეთ ტვირთი, ივაჭრეთ ბროკერთან ინგლისურად და გააგზავნეთ ტრაკი. ტოკენები სათამაშოა, ნამდვილი ფული არ არის.</p>
+  <div class="stats">
+    <div><b id="wallet"></b><span class="cap">ტოკენი</span></div>
+    <div><b id="trips"></b><span class="cap">რეისი</span></div>
+    <div><b id="nloads"></b><span class="cap">ტვირთი დაფაზე</span></div>
+  </div>
+</header>
+
+<style>
+.grid{display:grid;grid-template-columns:270px minmax(0,1fr);gap:20px;align-items:start;padding-bottom:30px}
+@media (max-width:720px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:grid;gap:14px;min-width:0}
+.side button{width:100%;margin-bottom:8px}.seg{display:flex;gap:6px;margin:6px 0 14px}.side .seg button{padding:7px 2px;margin:0;font-size:12px;font-weight:600}
+.calc label{display:block;font-size:12px;color:var(--mut);margin-bottom:8px}.calc input{display:block;width:100%;margin-top:2px;background:#faf9f5}.calc output{display:block;font:24px var(--serif)}
+.trip{border-top:1px solid var(--line);padding:7px 0;font-size:13px}
+#map{width:100%;height:auto;display:block}#map text{fill:var(--mut);font-size:13px}
+.loads{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.load{text-align:left;border-radius:14px;padding:16px}.load.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.load .t{display:block;font:18px var(--serif);margin:8px 0 4px}
+.badge{display:inline-block;border-radius:99px;padding:1px 10px;font-size:11px;font-weight:700;background:#eeebe4}
+.Dry{background:#e4eefb;color:#1d4f91}.Reefer{background:#e3f2e9;color:#1f7a45}.Flatbed{background:#fbeadc;color:#9a4a0c}
+#chat{height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}.msg{padding:7px 12px;border-radius:12px;max-width:85%}.br{background:#f1efe8;align-self:flex-start}.me{background:var(--ink);color:#fff;align-self:flex-end}.sys{align-self:center;text-align:center;font-size:13px;color:var(--mut)}.sys.ok{color:#1f7a45}.sys.bad{color:#b3261e}
+#f{display:flex;gap:8px;margin-top:10px}#say{flex:1;min-width:0;background:#faf9f5}.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips button{font-size:12px;border-radius:99px;padding:4px 11px}
+table{width:100%;border-collapse:collapse}td{border-top:1px solid var(--line);padding:9px 4px;vertical-align:top}
+</style>
+<main class="wrap">
+<div class="grid" id="play">
+  <aside class="col">
+  <div class="card side">
+    <div class="cap">ჩემი ტრაკი</div>
+    <h2>მძღოლი</h2>
+    <div class="mut" id="where" style="margin-bottom:14px"></div>
+    <div class="cap">მისაბმელი</div>
+    <div class="seg" id="trailer"><button data-t="Dry Van">Dry Van</button><button data-t="Reefer">Reefer</button><button data-t="Flatbed">Flatbed</button></div>
+    <button class="pri" id="more">სხვა ტვირთები (−5 🪙)</button>
+    <button id="hint">💡 რჩევა (−10 🪙)</button>
+    <button id="reset">თავიდან</button>
+    <div class="mut">კომისია: ფასის 8%. მიზანი: მინიმუმ $2.00 მილზე.</div>
+  </div>
+  <div class="card calc">
+    <div class="cap">კალკულატორი</div>
+    <h2>RPM</h2>
+    <label>ფასი ($)<input id="cp" type="number" min="0" inputmode="numeric"></label>
+    <label>დატვირთული მილი<input id="cl" type="number" min="0" inputmode="numeric"></label>
+    <label>Deadhead<input id="cd" type="number" min="0" inputmode="numeric"></label>
+    <output id="co">—</output>
+  </div>
+  <div class="card">
+    <div class="cap">ისტორია</div>
+    <h2>ბოლო რეისები</h2>
+    <div id="hist"></div>
+  </div>
+  <div class="card">
+    <div class="cap">შედეგები</div>
+    <h2>საშუალო RPM</h2>
+    <div class="serif" id="avg" style="font-size:28px"></div>
+    <div class="mut" id="earned"></div>
+  </div>
+  </aside>
+  <div class="col">
+    <section class="card"><svg id="map" viewBox="0 0 1000 590" role="img" aria-label="აშშ-ის სქემატური რუკა"></svg></section>
+    <div class="loads" id="loads"></div>
+    <section class="card">
+      <h2>ზარი ბროკერთან <span class="mut">(წერეთ ინგლისურად)</span></h2>
+      <div id="chat" aria-live="polite"></div>
+      <form id="f"><input id="say" autocomplete="off" placeholder="Type your answer in English…" aria-label="თქვენი პასუხი"><button class="pri">გაგზავნა</button></form>
+    </section>
+  </div>
+</div>
+<section class="card" id="dict" hidden style="margin-bottom:30px">
+  <h2>ლექსიკონი</h2>
+  <table>
+    <tr><td><b>Deadhead</b></td><td>ცარიელი გარბენი ტვირთის აღებამდე</td></tr>
+    <tr><td><b>RPM</b></td><td>ფასი ÷ (დატვირთული + ცარიელი მილი)</td></tr>
+    <tr><td><b>Commodity</b></td><td>ტვირთის სახეობა</td></tr>
+    <tr><td><b>Rate Confirmation</b></td><td>ფასისა და პირობების წერილობითი დადასტურება</td></tr>
+    <tr><td><b>წონის ლიმიტი</b></td><td>Dry Van 45,000 · Reefer 44,000 · Flatbed 48,000 lb (მიახლოებით)</td></tr>
+  </table>
+</section>
+</main>
+
+<script>
+const C={"Seattle":[47.6,-122.3],"Los Angeles":[34.05,-118.25],"Phoenix":[33.45,-112.07],"Denver":[39.74,-104.99],"Dallas":[32.78,-96.8],"Houston":[29.76,-95.37],"Kansas City":[39.1,-94.58],"Chicago":[41.88,-87.63],"Memphis":[35.15,-90.05],"Atlanta":[33.75,-84.39],"Miami":[25.76,-80.19],"New York":[40.71,-74.0],"Minneapolis":[44.98,-93.27],"Salt Lake City":[40.76,-111.89]};
+const US=[[48.4,-124.7],[49,-123],[49,-95.2],[48,-89.5],[46.5,-84.5],[43,-82.4],[42,-83],[42.9,-78.9],[45,-74.7],[45.3,-71],[47.4,-69],[47,-67.8],[44.8,-67],[42,-70],[40.5,-74],[37,-76],[35.2,-75.5],[32,-81],[27,-80],[25.2,-80.4],[26,-81.8],[29,-83],[30,-85.5],[30.2,-89],[29,-90],[29.7,-94],[26,-97.2],[29.5,-101],[29,-103],[31.8,-106.5],[31.3,-111],[32.5,-114.8],[32.5,-117.1],[34.5,-120.5],[38,-123],[40.4,-124.4],[46,-124]];
+const G={"Dry Van":{max:45000,items:["packaged food, dry goods","electronics in boxes","paper products","furniture"]},"Reefer":{max:44000,items:["frozen chicken","dairy products","fresh tomatoes","ice cream"]},"Flatbed":{max:48000,items:["steel pipes","lumber","construction equipment","steel coils"]}};
+const BR=["Mike","Steve","Anna","Carlos"];
+const $=i=>document.getElementById(i);
+const pt=([a,o])=>[(o+126)*16.4+10,(50-a)*22+10];
+const rnd=a=>a[Math.random()*a.length|0];
+const usd=n=>"$"+Math.round(n).toLocaleString("en-US");
+function miles(a,b){const r=Math.PI/180,[p,q]=C[a],[s,t]=C[b];const h=Math.sin((s-p)*r/2)**2+Math.cos(p*r)*Math.cos(s*r)*Math.sin((t-q)*r/2)**2;return Math.round(7918*Math.asin(Math.sqrt(h))*1.18/10)*10}
+let S,busy=false;
+function fresh(){return{wallet:100,trips:0,city:"Atlanta",trailer:"Dry Van",loads:[],sel:null,log:[]}}
+function makeLoads(){
+  const near=Object.keys(C).filter(c=>c!==S.city&&miles(S.city,c)<=500);
+  S.loads=[0,1,2].map(i=>{
+    const type=i===0||Math.random()<.5?S.trailer:rnd(Object.keys(G).filter(t=>t!==S.trailer));
+    const from=!near.length||Math.random()<.6?S.city:rnd(near);
+    const to=rnd(Object.keys(C).filter(c=>c!==from&&c!==S.city&&miles(from,c)>300));
+    const loaded=miles(from,to),dh=from===S.city?30:miles(S.city,from);
+    const heavy=i>0&&Math.random()<.25;
+    const weight=heavy?G[type].max+1500:28000+(Math.random()*14|0)*1000;
+    const max=Math.round((loaded+dh)*(2.2+Math.random()*.7)/50)*50;
+    const open=Math.round(max*(.68+Math.random()*.12)/50)*50;
+    return{from,to,loaded,dh,type,weight,item:rnd(G[type].items),max,offer:open,broker:rnd(BR),patience:3,asked:{},dead:false}
+  }).sort(()=>Math.random()-.5);
+  S.sel=null;
+}
+function say(who,text,cls){S.log.push({who,text,cls:cls||""});S.log=S.log.slice(-60)}
+function save(){try{localStorage.setItem("disp1",JSON.stringify(S))}catch(e){}}
+function path(a,b,dash,col){const[x,y]=pt(C[a]),[u,v]=pt(C[b]);return `<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="${col}" stroke-width="3" ${dash?'stroke-dasharray="7 6"':''}/>`}
+function drawMap(truck){
+  const l=S.sel!=null&&S.loads[S.sel];
+  let h=`<polygon points="${US.map(p=>pt(p).join(",")).join(" ")}" fill="var(--land)" stroke="var(--line)" stroke-width="2"/>`;
+  if(l){if(l.from!==S.city)h+=path(S.city,l.from,true,"var(--mut)");h+=path(l.from,l.to,false,"var(--acc)")}
+  for(const n in C){const[x,y]=pt(C[n]);const on=l&&(n===l.from||n===l.to);h+=`<circle cx="${x}" cy="${y}" r="${on?7:4}" fill="${on?'var(--acc)':'var(--mut)'}"/><text x="${x+8}" y="${y+(n==="Houston"?16:-6)}" ${x>880?'text-anchor="end" dx="-14"':''}>${n}</text>`}
+  const[tx,ty]=truck||pt(C[S.city]);
+  h+=`<text x="${tx-14}" y="${ty+8}" style="font-size:28px">🚛</text>`;
+  $("map").innerHTML=h;
+}
+function render(){
+  $("wallet").textContent=S.wallet;$("trips").textContent=S.trips;for(const b of $("trailer").children)b.className=b.dataset.t===S.trailer?"on":"";$("nloads").textContent=S.loads.filter(l=>!l.dead).length;
+  $("where").textContent="მძღოლი ახლა: "+S.city;
+  $("loads").innerHTML=S.loads.map((l,i)=>`<button class="load ${S.sel===i?'sel':''}" data-i="${i}" ${l.dead?'disabled style="opacity:.45"':''}><span class="t">${l.from} → ${l.to}</span><span class="mut">Loaded: ${l.loaded} mi · Deadhead: ${l.dh} mi<br>Broker: ${l.broker}</span></button>`).join("");
+  $("chat").innerHTML=S.log.length?S.log.map(m=>`<div class="msg ${m.who} ${m.cls}"></div>`).join(""):'<div class="msg sys">აირჩიეთ ტვირთი დაფიდან, რომ ბროკერს დაურეკოთ.</div>';
+  S.log.forEach((m,i)=>$("chat").children[i].textContent=m.text);
+  $("chat").scrollTop=1e6;
+  const l=S.sel!=null&&S.loads[S.sel];
+  const H=S.hist||[];
+  $("hist").innerHTML=H.length?H.slice(-5).reverse().map(t=>`<div class="trip"><b>${t.r}</b><br><span class="mut">$${t.rpm.toFixed(2)} / mi · ${t.pay} 🪙</span></div>`).join(""):'<div class="mut">ჯერ რეისი არ შეგისრულებიათ.</div>';
+  $("avg").textContent=H.length?"$"+(H.reduce((a,t)=>a+t.rpm,0)/H.length).toFixed(2):"—";
+  $("earned").textContent="ნაშოვნი კომისია: "+H.reduce((a,t)=>a+t.pay,0)+" 🪙";
+  drawMap();save();
+}
+function hangup(){S.loads[S.sel].dead=true;S.sel=null;if(S.loads.every(x=>x.dead))makeLoads()}
+function book(l){
+  const G1=G[S.trailer];
+  if(l.type!==S.trailer||l.weight>G1.max){
+    S.wallet-=50;
+    say("sys",l.type!==S.trailer?`❌ ეს ტვირთი ${l.type}-ს ითხოვს (${l.item}), თქვენ ${S.trailer} გაქვთ. ჯარიმა −50 🪙`:`❌ წონა ${l.weight.toLocaleString("en-US")} lb ლიმიტს აჭარბებს. ჯარიმა −50 🪙`,"bad");
+    hangup();render();return;
+  }
+  const rpm=l.offer/(l.loaded+l.dh);
+  let pay=Math.round(l.offer*.08);
+  say("br","Great, the rate con is on its way. Thanks!");
+  if(rpm<2){pay=Math.round(pay/2);say("sys",`⚠️ RPM $${rpm.toFixed(2)} დაბალია. კომისია განახევრდა.`,"bad")}
+  if(!l.asked.w){pay-=20;say("sys","⚠️ წონა და ტვირთის სახეობა არ გიკითხავთ. −20 🪙","bad")}
+  S.wallet+=pay;S.trips++;(S.hist??=[]).push({r:l.from+" → "+l.to,rpm,pay});
+  say("sys",`✅ ${usd(l.offer)} ÷ ${l.loaded+l.dh} mi = $${rpm.toFixed(2)} მილზე. თქვენი შედეგი: ${pay} 🪙`,"ok");
+  render();drive(l);
+}
+function drive(l){
+  busy=true;const pts=[pt(C[S.city]),pt(C[l.from]),pt(C[l.to])];let t0;
+  const done=()=>{busy=false;S.city=l.to;makeLoads();say("sys",`🚛 მძღოლი ჩავიდა: ${l.to}. აირჩიეთ შემდეგი ტვირთი.`);render()};
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches)return done();
+  const step=t=>{t0??=t;const k=Math.min((t-t0)/1400,2),i=k<1?0:1,f=k-i;
+    drawMap([0,1].map(d=>pts[i][d]+(pts[i+1][d]-pts[i][d])*f));
+    k<2?requestAnimationFrame(step):done()};
+  requestAnimationFrame(step);
+}
+function reply(text){
+  const l=S.loads[S.sel],t=text.toLowerCase();say("me",text);
+  const num=t.replace(/(\d),(\d{3})/g,"$1$2").match(/\$\s*(\d{3,5})|\b(\d{3,5})\b(?!\s*(lb|pound|mile|mi\b))/);
+  if(/\b(pass|decline|no thanks|not interested)\b/.test(t)){say("br","No problem. Bye.");hangup();return render()}
+  let did=false;
+  if(/weight|commodity|what.*(load|haul)/.test(t)){did=true;l.asked.w=1;say("br",`It's ${l.weight.toLocaleString("en-US")} pounds of ${l.item}. ${l.type} load.`)}
+  if(/time|when|pick ?up|deliver/.test(t)){did=true;say("br",`Pickup in ${l.from} tomorrow at ${8+l.loaded%4} AM. Delivery in ${l.to} in ${Math.ceil(l.loaded/550)} day(s).`)}
+  if(/mile|route/.test(t)&&!num){did=true;say("br",`${l.from} to ${l.to}, ${l.loaded} loaded miles.`)}
+  if(num){
+    const n=+(num[1]||num[2]);
+    if(n<=l.max){l.offer=Math.max(n,l.offer);say("br",`Alright, ${usd(l.offer)} works. Want me to send the rate con?`)}
+    else if(l.patience>0){l.patience--;l.offer=Math.round((l.offer+(l.max-l.offer)*(n>l.max*1.3?.25:.55))/50)*50;say("br",l.patience?`That's too high. I can do ${usd(l.offer)}.`:`${usd(l.offer)}, final offer. Yes or no?`)}
+    else{say("br","Sorry, I'll give it to another truck. Bye.");say("sys","ბროკერმა ზარი დაასრულა.","bad");hangup()}
+    return render();
+  }
+  if(/\b(deal|yes|ok|okay|works|book|accept|confirmation)\b/.test(t))return book(l);
+  if(/rate|price|how much|pay/.test(t)){did=true;say("br",`I can pay ${usd(l.offer)}.`)}
+  if(!did)say("br",/\b(hi|hello|hey|morning)\b/.test(t)?"Hi there. Calling about the load? What do you need to know?":"Sorry, can you say that again? Ask about weight, times or rate.");
+  render();
+}
+$("loads").onclick=e=>{const b=e.target.closest("button");if(!b||busy)return;S.sel=+b.dataset.i;const l=S.loads[S.sel];S.log=[];say("br",`Practice Freight, this is ${l.broker}. I've got ${l.from} to ${l.to}, paying ${usd(l.offer)}.`);render()};
+$("f").onsubmit=e=>{e.preventDefault();const v=$("say").value.trim();if(!v||busy)return;if(S.sel==null){say("sys","ჯერ აირჩიეთ ტვირთი.");return render()}$("say").value="";reply(v)};
+$("hint").onclick=()=>{if(busy)return;const l=S.sel!=null&&S.loads[S.sel];if(!l){say("sys","ჯერ აირჩიეთ ტვირთი.");return render()}S.wallet-=10;say("sys",`💡 სულ ${l.loaded+l.dh} მილია. $2.40 მილზე = ${usd((l.loaded+l.dh)*2.4)}. ჯერ ჰკითხეთ წონა და ტვირთი.`);render()};
+$("more").onclick=()=>{if(busy)return;S.wallet-=5;S.log=[];makeLoads();render()};
+$("trailer").onclick=e=>{const b=e.target.closest("button");if(!b||busy||b.dataset.t===S.trailer)return;S.trailer=b.dataset.t;S.log=[];makeLoads();render()};
+document.querySelector(".tabs").onclick=e=>{const t=e.target.dataset.tab;if(!t)return;for(const b of e.currentTarget.children)b.className=b===e.target?"on":"";$("play").hidden=t!=="play";$("dict").hidden=t!=="dict"};
+document.querySelector(".calc").oninput=()=>{const p=+$("cp").value,m=+$("cl").value+ +$("cd").value;$("co").textContent=p>0&&m>0?"$"+(p/m).toFixed(2)+" / mi":"—"};
+let armed=false;
+$("reset").onclick=e=>{if(busy)return;if(!armed){armed=true;e.target.textContent="დარწმუნებული ხართ?";setTimeout(()=>{armed=false;e.target.textContent="თავიდან"},3000);return}S=fresh();makeLoads();render()};
+function start(d){
+  S=d&&d.loads?d:null;
+  if(!S)try{S=JSON.parse(localStorage.getItem("disp1"))}catch(e){}
+  if(!S||!C[S.city]){S=fresh();makeLoads()}
+  render();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
+</script>
+</body>
+</html>
